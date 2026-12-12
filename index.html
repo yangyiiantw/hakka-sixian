@@ -26,7 +26,7 @@ header,main{max-width:none;padding:0;margin:0}
 .game-tools{display:flex;justify-content:flex-end;gap:5px}
 .game-tools button{pointer-events:auto;margin-top:7px;background:#ffdf92;border:1px solid #ffe7ad;color:#2c3828;border-radius:8px;padding:4px 7px;font-weight:800}
 .game-tools kbd{color:inherit}
-.quality{position:absolute;top:158px;right:20px;padding:6px 9px;font-size:.875rem;display:flex;align-items:center;gap:5px}.quality select{font:inherit;background:#284e42;color:#fff4dc;border:1px solid #8fa994;border-radius:6px;padding:3px}
+.view-controls{position:absolute;top:158px;right:20px;display:grid;justify-items:end;gap:6px}.quality{padding:6px 9px;font-size:.875rem;display:flex;align-items:center;gap:5px}.quality select{font:inherit;background:#284e42;color:#fff4dc;border:1px solid #8fa994;border-radius:6px;padding:3px}#mapView{padding:6px 9px;font-size:.875rem;font-weight:750}
 .objective{position:absolute;left:20px;bottom:66px;max-width:calc(100% - 40px);pointer-events:none}
 .objective strong{display:block}
 #worldMessage{font-size:.9rem;color:#e1e8cd}
@@ -43,7 +43,7 @@ dialog{color:#203a30}dialog .word{grid-template-columns:1fr auto;align-items:cen
 .combat{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.combat span{border-radius:8px;background:#e5ebe0;color:#234c3b;font-weight:750;padding:5px 9px}.combat [data-boss]{background:#f1e2d5;color:#6d3d2a}.journal{padding-inline-start:1.3rem}.journal li{margin-bottom:5px}details{border-bottom:1px solid #d3dfd0;padding:7px 0}details summary{cursor:pointer;font-weight:780}details p{margin:7px 0 0}
 .discovery-word{background:#e6ecdb;border-radius:14px;padding:13px 15px;margin:12px 0}.discovery-word strong,.discovery-word span{display:block}.discovery-word strong{font-size:1.75rem}.discovery-actions{display:flex;align-items:center;gap:12px}
 @media(pointer:coarse){.touch{display:grid}.play-help{display:none}.objective{bottom:18px;max-width:calc(100% - 190px)}#action{bottom:26%}}
-@media(max-width:530px){.hud{top:10px;left:10px;right:10px}.hud-panel{padding:7px 9px}.stats{min-width:105px}.hud p,.stats{font-size:.82rem}.objective,.play-help{left:10px}.quality{top:140px;right:10px}}
+@media(max-width:530px){.hud{top:10px;left:10px;right:10px}.hud-panel{padding:7px 9px}.stats{min-width:105px}.hud p,.stats{font-size:.82rem}.objective,.play-help{left:10px}.view-controls{top:140px;right:10px}}
 </style>
 <main class="game">
 <div id="viewport" tabindex="0" class="world" aria-label="任務島 3D 地圖"><div id="worldTags" aria-hidden="true"></div></div>
@@ -51,7 +51,7 @@ dialog{color:#203a30}dialog .word{grid-template-columns:1fr auto;align-items:cen
 <div class="hud-panel"><h1>客語任務島</h1><p>四縣腔 · 3D 探索</p></div>
 <div class="hud-panel stats"><span id="progressText" aria-live="polite"></span><progress id="progressBar" aria-label="通關進度"></progress><div id="health"></div><div class="game-tools"><button type="button" id="packButton">背包 <kbd>I</kbd></button><button type="button" id="wordButton">詞冊 <kbd>J</kbd></button></div></div>
 </div>
-<label class="quality hud-panel">畫質 <select id="quality"><option value="eco">省效能 · 30 FPS</option><option value="standard">標準 · 45 FPS</option><option value="detailed">高畫質 · 60 FPS</option></select></label>
+<div class="view-controls"><label class="quality hud-panel">畫質 <select id="quality"><option value="eco">省效能 · 30 FPS</option><option value="standard">標準 · 45 FPS</option><option value="detailed">高畫質 · 60 FPS</option></select></label><button type="button" id="mapView" class="hud-panel" aria-pressed="false">俯瞰全島 <kbd>M</kbd></button></div>
 <div class="objective hud-panel"><strong id="goal"></strong><span id="worldMessage">正在載入 3D 地圖…</span></div>
 <p class="play-help"><kbd>W A S D</kbd> 移動 · <kbd>E</kbd> 互動 · <kbd>I</kbd> 背包</p>
 <button type="button" id="action" hidden></button>
@@ -1828,12 +1828,110 @@ function listenQuiz(queue,index,scheduled) {
   play();
 }
 
+const landforms=[
+  {x:-21,z:0,spreadX:12,spreadZ:15,height:4.8},
+  {x:0,z:-16,spreadX:12,spreadZ:12,height:5.7},
+  {x:-15,z:-34,spreadX:13,spreadZ:11,height:7.7},
+  {x:15,z:11,spreadX:13,spreadZ:12,height:2.05},
+  {x:13,z:-34,spreadX:12,spreadZ:10,height:4.1}
+];
+const terrainTerraces=[
+  {x:-3,z:14,y:1.05},
+  {x:18,z:11,y:2.55},
+  {x:1,z:-16,y:6.15},
+  {x:-22,z:1,y:5.1},
+  {x:22,z:-20,y:1.62},
+  {x:-16,z:-33,y:8.2}
+];
+const creekDepth=0.78;
+const creekCenter=z=>26+Math.sin((z+27)*.29)*2.2;
+function smoothRange(min,max,value){
+  const t=Math.max(0,Math.min(1,(value-min)/(max-min)));
+  return t*t*(3-2*t);
+}
+function shorelineScale(angle) {
+  return 1+.065*Math.sin(3*angle+.6)+.036*Math.cos(5*angle-.35)+.022*Math.sin(8*angle);
+}
+function coastDistance(x,z) {
+  const nx=x/43.5,nz=(z+4)/49;
+  return Math.hypot(nx,nz)/shorelineScale(Math.atan2(nz,nx));
+}
+function terrainHeight(x,z) {
+  let y=.48+.23*Math.sin(x*.17+z*.1)+.17*Math.cos(z*.24-x*.075);
+  for(const hill of landforms) {
+    const nx=(x-hill.x)/hill.spreadX,nz=(z-hill.z)/hill.spreadZ;
+    y+=hill.height*Math.exp(-(nx*nx+nz*nz));
+  }
+  const stream=smoothRange(-31,-24,z)*(1-smoothRange(-9,-3,z));
+  y-=creekDepth*stream*Math.exp(-((x-creekCenter(z))**2)/5);
+  for(const terrace of terrainTerraces) {
+    const distance=Math.hypot(x-terrace.x,z-terrace.z);
+    if(distance<7.5) y+=(terrace.y-y)*(1-smoothRange(3.85,7.5,distance));
+  }
+  const shore=smoothRange(.76,1,coastDistance(x,z));
+  return y*(1-shore)-.55*shore;
+}
+function islandSurface(T) {
+  const sectors=96,rings=52;
+  const positions=[0,terrainHeight(0,-4),-4], colors=[], indices=[];
+  const grass=new T.Color('#91b564'),tea=new T.Color('#679a55'),forest=new T.Color('#688e5d');
+  const rock=new T.Color('#a0a99a'),sand=new T.Color('#e4c394'),creek=new T.Color('#698b5b');
+  const tint=new T.Color();
+  function groundColor(x,z,radial,y) {
+    tint.copy(grass);
+    tint.lerp(tea,(1-smoothRange(5,24,Math.hypot(x+24,z)))*.86);
+    tint.lerp(creek,(1-smoothRange(2,17,Math.hypot(x-24,z+17)))*.65);
+    tint.lerp(forest,smoothRange(2,6.3,y)*.6);
+    const slope=Math.hypot(terrainHeight(x+.5,z)-terrainHeight(x-.5,z),terrainHeight(x,z+.5)-terrainHeight(x,z-.5));
+    const strata=.5+.5*Math.sin(y*4+.55*Math.sin(x*.24)+.4*Math.cos(z*.3));
+    tint.lerp(rock,smoothRange(.28,.75,slope)*(.45+.35*strata));
+    tint.lerp(sand,smoothRange(.82,.975,radial));
+    tint.multiplyScalar(.98+.035*Math.sin(x*.73+z*.6)*Math.sin(z*.56-x*.23));
+    colors.push(tint.r,tint.g,tint.b);
+  }
+  groundColor(0,-4,0,positions[1]);
+  for(let ring=1;ring<=rings;ring++) {
+    const radial=ring/rings;
+    const start=1+(ring-1)*sectors;
+    for(let sector=0;sector<sectors;sector++){
+      const angle=2*Math.PI*sector/sectors;
+      const r=radial*shorelineScale(angle);
+      const x=Math.cos(angle)*43.5*r,z=Math.sin(angle)*49*r-4;
+      const y=terrainHeight(x,z);
+      positions.push(x,y,z);
+      groundColor(x,z,radial,y);
+      const a=start+sector,b=start+(sector+1)%sectors;
+      if(ring===1) indices.push(0,b,a);
+      else {
+        const innerA=a-sectors,innerB=b-sectors;
+        indices.push(innerA,b,a,innerA,innerB,b);
+      }
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const island=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
+  island.receiveShadow=true;
+  return island;
+}
+
 const viewport = document.querySelector('#viewport');
 const message = document.querySelector('#worldMessage');
 const action = document.querySelector('#action');
 const goal = document.querySelector('#goal');
 const health = document.querySelector('#health');
 const qualitySelect=document.querySelector('#quality');
+const mapViewButton=document.querySelector('#mapView');
+let overview=false;
+function toggleOverview() {
+  overview=!overview;
+  mapViewButton.setAttribute('aria-pressed',String(overview));
+  mapViewButton.innerHTML=overview?'回到角色 <kbd>M</kbd>':'俯瞰全島 <kbd>M</kbd>';
+}
+mapViewButton.onclick=toggleOverview;
 const qualitySettings={
   eco:{ratio:.8,fps:30,shadows:false},
   standard:{ratio:1.1,fps:45,shadows:false},
@@ -1911,6 +2009,7 @@ addEventListener('keydown', event => {
   if (event.code === 'KeyE' && !event.repeat) interact();
   if (event.code === 'KeyI' && !event.repeat) openPack();
   if (event.code === 'KeyJ' && !event.repeat) openWordBook();
+  if (event.code === 'KeyM' && !event.repeat) toggleOverview();
 });
 addEventListener('keyup', event => movement.delete(keyMap[event.code]));
 addEventListener('blur', () => movement.clear());
@@ -1950,7 +2049,7 @@ async function buildWorld() {
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   viewport.prepend(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden','true');
-  const camera = new T.PerspectiveCamera(48,1,.1,130);
+  const camera = new T.PerspectiveCamera(48,1,.1,270);
   const sun = new T.DirectionalLight('#fff1c9',2.25);
   sun.position.set(-19,28,13);
   sun.castShadow = true;
@@ -1963,10 +2062,11 @@ async function buildWorld() {
   const ball = new T.SphereGeometry(1,16,12);
   const cone = new T.ConeGeometry(1,1,6);
   const cylinder = new T.CylinderGeometry(1,1,1,12);
+  let groundProps=false;
   function mesh(parent, geometry, color, x,y,z, sx,sy,sz, shadows=true) {
     if (!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.85}));
     const model = new T.Mesh(geometry,materials.get(color));
-    model.position.set(x,y,z);
+    model.position.set(x,y+(parent===scene&&groundProps?terrainHeight(x,z):0),z);
     model.scale.set(sx,sy,sz);
     model.castShadow = shadows;
     model.receiveShadow = true;
@@ -1975,11 +2075,22 @@ async function buildWorld() {
   }
   const floor = new T.CylinderGeometry(1,1,1,48);
   mesh(scene,box,0x65b7b3,0,-1.55,0,220,.2,220,false);
-  mesh(scene,floor,0xf2d29b,0,-.72,-4,45,1.1,51,false);
-  mesh(scene,floor,0x94ba70,0,-.13,-4,43.5,.26,49,false);
+  mesh(scene,floor,0xc69c71,0,-.97,-4,39.5,1,45,false);
+  scene.add(islandSurface(T));
+  for(let i=0;i<36;i++) {
+    const angle=i*Math.PI*2/36;
+    const radius=shorelineScale(angle)+.035;
+    const foam=mesh(scene,box,0x9cd4c6,Math.cos(angle)*44*radius,-1.43,Math.sin(angle)*50*radius-4,2.1+i%3*.55,.025,.24,false);
+    foam.rotation.y=-angle-Math.PI/2;
+  }
+  for(let index=0;index<10;index++) mesh(scene,box,0xa47353,-10,-.31,29.9+index*.63,3,.24,.59);
+  for(let index=0;index<4;index++) for(const side of [-1,1]) {
+    mesh(scene,cylinder,0x805e49,-10+side*1.34,-.73,30+index*1.55,.14,1.55,.14,false);
+  }
+  groundProps=true;
   const blocking = [];
   function isWalkable(x,z,radius=.36) {
-    return (x/42.7)**2+((z+4)/48.2)**2 < 1 &&
+    return coastDistance(x,z) < .979 &&
       blocking.every(item => Math.hypot(x-item.x,z-item.z) > item.r + radius);
   }
   function pathSegment(from,to) {
@@ -2014,7 +2125,7 @@ async function buildWorld() {
   house(14,6,0xb95249);
   house(24,8,0xc46b4a);
   house(24,15,0x805650);
-  for (let index=0;index<8;index++) mesh(scene,box,0xa47353,-10,.05,23+index*.56,3,.28,.49);
+  pathSegment({x:-10,z:29.6},{x:-8,z:21});
   for (const [x,z,h] of [[-9,-21,8],[-15,-15,6],[4,-23,7],[1,-25,6]]) {
     mesh(scene,cone,0x718971,x,h*.31,z,3.5,h*.83,3.5);
     blocking.push({x,z,r:2.4});
@@ -2032,14 +2143,34 @@ async function buildWorld() {
     if(clearance(x,z)) mesh(scene,ball,row%2?0x4c8848:0x5a9650,x,.25,z,.56,.38,.52);
   }
   for (let i=0;i<16;i++) {
-    const x=26+Math.sin(i*.39)*2.2,z=-27+i*1.35;
-    mesh(scene,floor,0x7ac8c1,x,.018,z,1.85,.022,1.55,false);
+    const z=-27+i*1.35,x=creekCenter(z);
+    mesh(scene,floor,0x73bfb7,x,.18,z,1.38,.06,1.52,false);
     if(clearance(x+2,z)) {
       const stem=mesh(scene,cylinder,0x65984e,x+2,1.25,z,.075,2.5,.075);
       stem.rotation.z=.12*(i%3-1);
       const leaves=mesh(scene,ball,0x4c8c53,x+2.15,2.1,z,.62,.23,.32);
       leaves.rotation.z=.35;
     }
+  }
+  for(const z of [-21,-13.4]) {
+    const center=creekCenter(z);
+    for(let step=0;step<11;step++) {
+      const x=center+(step-5)*.38;
+      mesh(scene,box,0xb78057,x,.15,z,.36,.16,1.75,false);
+    }
+    for(const side of [-1,1]) {
+      mesh(scene,box,0xa16a4e,center,.62,z+side*.78,3.8,.13,.14,false);
+      for(const end of [-1,1]) mesh(scene,box,0xa16a4e,center+end*1.8,.36,z+side*.78,.13,.7,.13,false);
+    }
+  }
+  for(const [x,z,scale,color] of [
+    [-29,-5,1.8,0xa5a286],[-26,-5,1.15,0xb7a88a],[-24,-5,.82,0xb8ad8a],
+    [-9,-30,1.55,0x8f9b98],[-8,-32,1.12,0x9ca7a1],[-7,-33,.75,0xaab1a1],
+    [8,-15,1.32,0x999c8b],[9,-18,1.7,0x858f87]
+  ]) {
+    const stone=mesh(scene,new T.DodecahedronGeometry(1,0),color,x,scale*.23,z,scale,scale*.59,scale*.77);
+    stone.rotation.y=x*.41;
+    blocking.push({x,z,r:scale*.56});
   }
   for(let i=0;i<12;i++) {
     const angle=i*Math.PI/6;
@@ -2119,12 +2250,12 @@ async function buildWorld() {
     });
   }
   const player=makePerson(0x25706c,0xfed081);
-  player.group.position.set(spawn.x,0,spawn.z);
+  player.group.position.set(spawn.x,terrainHeight(spawn.x,spawn.z),spawn.z);
   player.group.rotation.y=Math.PI;
   resetAdventurer=()=>{
-    player.group.position.set(spawn.x,0,spawn.z);
+    player.group.position.set(spawn.x,terrainHeight(spawn.x,spawn.z),spawn.z);
     player.group.rotation.y=Math.PI;
-    follow.set(spawn.x,0,spawn.z);
+    follow.copy(player.group.position);
   };
   const tagLayer=document.querySelector('#worldTags');
   const guides=locations.map((location,index)=>{
@@ -2153,13 +2284,13 @@ async function buildWorld() {
     }
     if(index===2) model.rotation.z=.95;
     const glint=mesh(group,new T.OctahedronGeometry(.16),0xffefaa,0,y+.53,0,1,1,1,false);
-    group.position.set(item.x,0,item.z);
+    group.position.set(item.x,terrainHeight(item.x,item.z),item.z);
     return {group,glint,item};
   });
   const artifactMark=new T.OctahedronGeometry(.19);
   const exhibitModels=exhibits.map(exhibit=>{
     const group=new T.Group();
-    group.position.set(exhibit.x,0,exhibit.z);
+    group.position.set(exhibit.x,terrainHeight(exhibit.x,exhibit.z),exhibit.z);
     scene.add(group);
     mesh(group,box,0xe3d2ac,0,.29,0,1.05,.58,1.05,false);
     const color=exhibit.color;
@@ -2184,13 +2315,29 @@ async function buildWorld() {
     const lit=new T.MeshStandardMaterial({color:0xffcf6f,emissive:0xd88d37,emissiveIntensity:.75});
     return {exhibit,lantern,lit,unlit:lantern.material};
   });
-  const follow=new T.Vector3(spawn.x,0,spawn.z);
+  const follow=player.group.position.clone();
   const markerPosition=new T.Vector3();
   const offset=new T.Vector3(0,7.2,9.5);
   const targetOffset=new T.Vector3(0,1,-2.7);
   function cameraFollow() {
-    camera.position.copy(follow).add(offset);
-    camera.lookAt(markerPosition.copy(follow).add(targetOffset));
+    let far=150;
+    if(overview) {
+      const distance=Math.max(1,1.13/camera.aspect);
+      camera.position.set(0,105*distance,49*distance-4);
+      camera.lookAt(0,1.6,-4);
+      far=275*distance;
+      scene.fog.near=135*distance;
+      scene.fog.far=270*distance;
+    }else{
+      camera.position.copy(follow).add(offset);
+      camera.lookAt(markerPosition.copy(follow).add(targetOffset));
+      scene.fog.near=62;
+      scene.fog.far=125;
+    }
+    if(camera.far!==far){
+      camera.far=far;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld();
   }
   let quality=qualitySettings[qualitySelect.value];
@@ -2246,6 +2393,7 @@ async function buildWorld() {
         if (isWalkable(p.x+x*step,p.z)) p.x+=x*step;
         if (isWalkable(p.x,p.z+z*step)) p.z+=z*step;
         player.group.rotation.y=Math.atan2(x,z);
+        p.y=terrainHeight(p.x,p.z);
       }
       gait(player,length ? .75 : 0,time);
       follow.lerp(p,1-Math.exp(-delta*10));
@@ -2271,12 +2419,12 @@ async function buildWorld() {
     guides.forEach((agent,index)=>{
       const loc=locations[index];
       const phase=time*.76+index*2;
-      agent.group.position.set(loc.x+Math.sin(phase)*.56,.09,loc.z);
+      agent.group.position.set(loc.x+Math.sin(phase)*.56,terrainHeight(loc.x,loc.z)+.09,loc.z);
       const distance=Math.hypot(p.x-agent.group.position.x,p.z-agent.group.position.z);
       agent.group.rotation.y=distance<8?Math.atan2(p.x-agent.group.position.x,p.z-agent.group.position.z):Math.cos(phase)>=0?Math.PI/3:-Math.PI/3;
       gait(agent,Math.abs(Math.cos(phase))*.25,time);
       if(distance<2.55) nearby=index;
-      agent.marker.position.y=3.35+Math.sin(time*2+index)*.13;
+      agent.marker.position.y=terrainHeight(loc.x,loc.z)+3.35+Math.sin(time*2+index)*.13;
       agent.marker.rotation.y=time*.9;
       markerPosition.copy(agent.marker.position);
       markerPosition.y+=.63;
