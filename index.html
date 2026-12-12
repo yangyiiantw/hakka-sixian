@@ -25,6 +25,7 @@ header,main{max-width:none;padding:0;margin:0}
 .stats progress{margin:4px 0 6px;accent-color:#ffd384}
 #packButton{pointer-events:auto;margin-top:7px;background:#ffdf92;border:1px solid #ffe7ad;color:#2c3828;border-radius:8px;padding:4px 9px;font-weight:800}
 #packButton kbd{color:inherit}
+.quality{position:absolute;top:158px;right:20px;padding:6px 9px;font-size:.875rem;display:flex;align-items:center;gap:5px}.quality select{font:inherit;background:#284e42;color:#fff4dc;border:1px solid #8fa994;border-radius:6px;padding:3px}
 .objective{position:absolute;left:20px;bottom:66px;max-width:calc(100% - 40px);pointer-events:none}
 .objective strong{display:block}
 #worldMessage{font-size:.9rem;color:#e1e8cd}
@@ -40,7 +41,7 @@ kbd{font-family:inherit;color:#ffe6a6}
 dialog{color:#203a30}dialog .word{grid-template-columns:1fr auto;align-items:center}.word-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.sound{padding:5px 8px;border:1px solid #b8c7b5;background:#e5eee0;border-radius:8px;color:#234c3b;font-weight:700}.word-controls a{font-size:.875rem}.credit{margin-top:10px;font-size:.875rem;color:#526457}.credit a{color:inherit}
 .combat{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.combat span{border-radius:8px;background:#e5ebe0;color:#234c3b;font-weight:750;padding:5px 9px}.combat [data-boss]{background:#f1e2d5;color:#6d3d2a}.journal{padding-inline-start:1.3rem}.journal li{margin-bottom:5px}details{border-bottom:1px solid #d3dfd0;padding:7px 0}details summary{cursor:pointer;font-weight:780}details p{margin:7px 0 0}
 @media(pointer:coarse){.touch{display:grid}.play-help{display:none}.objective{bottom:18px;max-width:calc(100% - 190px)}#action{bottom:26%}}
-@media(max-width:530px){.hud{top:10px;left:10px;right:10px}.hud-panel{padding:7px 9px}.stats{min-width:105px}.hud p,.stats{font-size:.82rem}.objective,.play-help{left:10px}}
+@media(max-width:530px){.hud{top:10px;left:10px;right:10px}.hud-panel{padding:7px 9px}.stats{min-width:105px}.hud p,.stats{font-size:.82rem}.objective,.play-help{left:10px}.quality{top:140px;right:10px}}
 </style>
 <main class="game">
 <div id="viewport" tabindex="0" class="world" aria-label="任務島 3D 地圖"><div id="worldTags" aria-hidden="true"></div></div>
@@ -48,6 +49,7 @@ dialog{color:#203a30}dialog .word{grid-template-columns:1fr auto;align-items:cen
 <div class="hud-panel"><h1>客語任務島</h1><p>四縣腔 · 3D 探索</p></div>
 <div class="hud-panel stats"><span id="progressText" aria-live="polite"></span><progress id="progressBar" aria-label="通關進度"></progress><div id="health"></div><button type="button" id="packButton">背包 <kbd>I</kbd></button></div>
 </div>
+<label class="quality hud-panel">畫質 <select id="quality"><option value="eco">省效能 · 30 FPS</option><option value="standard">標準 · 45 FPS</option><option value="detailed">高畫質 · 60 FPS</option></select></label>
 <div class="objective hud-panel"><strong id="goal"></strong><span id="worldMessage">正在載入 3D 地圖…</span></div>
 <p class="play-help"><kbd>W A S D</kbd> 移動 · <kbd>E</kbd> 互動 · <kbd>I</kbd> 背包</p>
 <button type="button" id="action" hidden></button>
@@ -1697,6 +1699,17 @@ const message = document.querySelector('#worldMessage');
 const action = document.querySelector('#action');
 const goal = document.querySelector('#goal');
 const health = document.querySelector('#health');
+const qualitySelect=document.querySelector('#quality');
+const qualitySettings={
+  eco:{ratio:.8,fps:30,shadows:false},
+  standard:{ratio:1.1,fps:45,shadows:false},
+  detailed:{ratio:1.5,fps:60,shadows:true}
+};
+const qualityKey='hakka-island-graphics';
+try {
+  const savedQuality=localStorage.getItem(qualityKey);
+  if(Object.hasOwn(qualitySettings,savedQuality)) qualitySelect.value=savedQuality;
+} catch {}
 const movement = new Set();
 const locations = [
   { x:-3,z:14,color:0xffcc75,name:'浪牙船長',place:'問候港神殿' },
@@ -1793,9 +1806,7 @@ async function buildWorld() {
   const scene = new T.Scene();
   scene.background = new T.Color('#bcdfde');
   scene.fog = new T.Fog('#bcdfde',62,125);
-  const renderer = new T.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-  renderer.shadowMap.enabled = true;
+  const renderer = new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   viewport.prepend(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden','true');
@@ -1915,6 +1926,28 @@ async function buildWorld() {
     mesh(scene,cone,index%2?0x397957:0x4e8d55,x,1.9*size,z,.92*size,2.2*size,.92*size);
     blocking.push({x,z,r:.48*size});
   }
+  const batches=new Map();
+  for(const model of scene.children) {
+    if(!model.isMesh) continue;
+    const cellX=Math.floor(model.position.x/18),cellZ=Math.floor(model.position.z/18);
+    const key=[model.geometry.id,model.material.id,model.castShadow,cellX,cellZ].join('/');
+    if(!batches.has(key)) batches.set(key,[]);
+    batches.get(key).push(model);
+  }
+  for(const models of batches.values()) {
+    if(models.length<2) continue;
+    const first=models[0];
+    const batch=new T.InstancedMesh(first.geometry,first.material,models.length);
+    batch.castShadow=first.castShadow;
+    batch.receiveShadow=first.receiveShadow;
+    models.forEach((model,index)=>{
+      model.updateMatrix();
+      batch.setMatrixAt(index,model.matrix);
+      scene.remove(model);
+    });
+    batch.computeBoundingSphere();
+    scene.add(batch);
+  }
   function makePerson(color,hat) {
     const group=new T.Group();
     scene.add(group);
@@ -1991,21 +2024,47 @@ async function buildWorld() {
     camera.lookAt(markerPosition.copy(follow).add(targetOffset));
     camera.updateMatrixWorld();
   }
+  let quality=qualitySettings[qualitySelect.value];
+  let needsRender=true;
   function resize() {
     const width=viewport.clientWidth,height=viewport.clientHeight;
     if (!width || !height) return;
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
     renderer.setSize(width,height,false);
+    needsRender=true;
   }
-  resize();
+  function applyQuality() {
+    quality=qualitySettings[qualitySelect.value];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality.ratio));
+    renderer.shadowMap.enabled=quality.shadows;
+    scene.traverse(model=>{
+      if(model.isMesh) model.material.needsUpdate=true;
+    });
+    resize();
+  }
+  qualitySelect.addEventListener('change',()=>{
+    applyQuality();
+    try { localStorage.setItem(qualityKey,qualitySelect.value); } catch {}
+  });
+  applyQuality();
   new ResizeObserver(resize).observe(viewport);
   cameraFollow();
   viewport.dataset.status='ready';
   let previous=performance.now();
+  let nextFrame=previous;
   let hint='';
   function frame(now) {
-    const delta=Math.min(.045,(now-previous)/1000);
+    requestAnimationFrame(frame);
+    if(document.hidden || (mission.open && !needsRender)){
+      previous=now;
+      nextFrame=now;
+      return;
+    }
+    if(now<nextFrame-1) return;
+    const interval=1000/quality.fps;
+    nextFrame=Math.max(now-interval*.25,nextFrame)+interval;
+    const delta=Math.min(.1,(now-previous)/1000);
     const time=now/1000;
     previous=now;
     const p=player.group.position;
@@ -2049,15 +2108,19 @@ async function buildWorld() {
       label.hidden=markerPosition.z>1||Math.abs(markerPosition.x)>1||Math.abs(markerPosition.y)>1;
       label.style.left=((markerPosition.x+1)*50)+'%';
       label.style.top=((1-markerPosition.y)*50)+'%';
-      label.textContent=loc.place+(cleared.has(index)?' · 已通關':'');
+      const labelText=loc.place+(cleared.has(index)?' · 已通關':'');
+      if(label.textContent!==labelText) label.textContent=labelText;
       label.classList.toggle('current',nearby===index);
     });
     action.hidden=(!nearbyItem&&nearby<0)||mission.open;
-    if(!action.hidden) action.textContent=nearbyItem?'E · 檢視'+nearbyItem.name:'E · 挑戰'+locations[nearby].name;
+    if(!action.hidden) {
+      const text=nearbyItem?'E · 檢視'+nearbyItem.name:'E · 挑戰'+locations[nearby].name;
+      if(action.textContent!==text) action.textContent=text;
+    }
     const nextHint=nearbyItem?'發現'+nearbyItem.name:nearby>=0?locations[nearby].place:'六座神殿分布在島上 · 可從任一座開始';
     if(nextHint!==hint){message.textContent=nextHint;hint=nextHint;}
     renderer.render(scene,camera);
-    requestAnimationFrame(frame);
+    needsRender=false;
   }
   requestAnimationFrame(frame);
 }
