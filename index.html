@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f4ea">
+<title>客語任務島｜四縣腔</title>
+<style>
+:root{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#203a30;background:#f6f4ea;line-height:1.55}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #a84921;outline-offset:4px}a{color:#245743}
+header,main,footer{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,44px)}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dcded0;font-weight:800}
+.brand{display:flex;align-items:center;gap:10px}.seal{display:grid;place-items:center;background:#234c3b;color:white;border-radius:12px;width:38px;height:38px}.dialect{font-size:.88rem;border:1px solid #c4cfc1;border-radius:30px;padding:5px 12px}
+.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin:36px 0 22px}
+h1{font-size:clamp(2.5rem,7vw,4.6rem);letter-spacing:-.045em;line-height:1;margin:0 0 12px}p{margin:0 0 12px}.intro p{margin:0}
+.progress{background:#e8eddf;border-radius:14px;padding:10px 16px;font-weight:750;min-width:146px}progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:#2f634b}
+.map{position:relative;height:clamp(345px,53vw,500px);overflow:hidden;border-radius:24px;background:#8bd2cb;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.map small{position:absolute;top:16px;left:16px;color:#173f3c;background:#e1f3e9;border-radius:50px;padding:5px 12px;font-weight:750;font-size:.875rem}
+.pin{position:absolute;transform:translate(-50%,-50%);border:2px solid #fff7e6;border-radius:16px;background:#234c3b;color:white;padding:8px 12px;box-shadow:0 5px 0 #16372d,0 10px 20px #20453655;font-weight:800;white-space:nowrap}
+.pin:disabled{cursor:default;background:#f5ecd4;color:#4b5440;border-color:#fbf6e8;box-shadow:0 4px 0 #8b8364}
+.pin span{display:block;font-size:1.65rem;line-height:1.15}.pin:nth-of-type(1){left:23%;top:67%}.pin:nth-of-type(2){left:51%;top:50%}.pin:nth-of-type(3){left:78%;top:32%}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0 28px}
+.card{text-align:left;background:#fffdf5;border:1px solid #d9ddce;border-radius:15px;color:inherit;padding:14px;min-height:86px}.card strong,.card span{display:block}.card span{font-size:.9rem;color:#465d50}.card:enabled:hover{border-color:#3a7056}.card:disabled{cursor:default;background:#eceee3}
+footer{padding-bottom:24px;color:#465d50;font-size:.9rem}
+dialog{border:0;border-radius:24px;padding:clamp(20px,5vw,34px);max-width:570px;width:calc(100% - 28px);color:inherit;background:#fffdf5;box-shadow:0 22px 80px #122d2b66;max-height:88dvh}dialog::backdrop{background:#133832a8}h2{margin:0 42px 10px 0;font-size:1.8rem;line-height:1.2}.close{position:absolute;right:16px;top:15px;background:#e8eddf;border:0;border-radius:50%;height:40px;width:40px;font-size:1.3rem;color:inherit}
+.word{display:grid;grid-template-columns:1fr auto;gap:5px;border-bottom:1px solid #dde4d8;padding:10px 0}.word strong{font-size:1.22rem}.word a{align-self:center}.roman{display:block;color:#4f6156}
+.primary,.answer{display:block;width:100%;border-radius:12px;padding:11px 14px;font-weight:750}.primary{margin-top:15px;background:#254f3d;color:white;border:1px solid #254f3d}.answer{margin-top:9px;background:#eff2e9;color:#234c3b;border:1px solid #bfcbbd;text-align:left}.answer:enabled:hover{background:#e0eadb}.answer.correct{background:#d7ecce}.answer:disabled{cursor:default}.feedback{margin-top:12px;min-height:1.5em}.retry{background:#f7ebd1}
+@media(max-width:540px){.route{grid-template-columns:1fr;gap:7px}.card{min-height:0}.pin{padding:7px 8px;font-size:.85rem}.intro{margin-top:26px}}
+</style>
+<header><div class="brand"><span class="seal" aria-hidden="true">客</span>四縣客語</div><span class="dialect">四縣腔</span></header>
+<main>
+<section class="intro">
+<div><h1>客語任務島</h1><p>沿著島上的路線學客語。完成一站，就能解鎖下一站。</p></div>
+<div class="progress"><span id="progressText" aria-live="polite"></span><progress id="progressBar" max="3" aria-label="通關進度"></progress></div>
+</section>
+<section class="map" aria-label="任務島地圖">
+<canvas id="island" aria-hidden="true"></canvas><small>任務地圖</small>
+<button type="button" class="pin" data-stage="0"><span aria-hidden="true">⚓</span>問候港</button>
+<button type="button" class="pin" data-stage="1"><span aria-hidden="true">🏮</span>人情村</button>
+<button type="button" class="pin" data-stage="2"><span aria-hidden="true">⛰️</span>聲調山</button>
+</section>
+<section class="route" id="route" aria-label="任務清單"></section>
+</main>
+<footer>教材參考 <a href="https://ecenter8.moe.gov.tw/" target="_blank" rel="noopener">教育部臺灣客語辭典</a> · <a href="https://elearning.hakka.gov.tw/hakka/files/downloads/508.pdf" target="_blank" rel="noopener">客委會四縣腔基本詞彙</a></footer>
+<dialog id="mission" aria-labelledby="missionTitle">
+<button class="close" type="button" aria-label="關閉任務">×</button><h2 id="missionTitle" tabindex="-1"></h2><div id="missionBody"></div>
+</dialog>
+<script>
+const words = {
+  morning: { text: '恁早', roman: 'anˋ zoˋ', meaning: '早安', url: 'https://ecenter8.moe.gov.tw/search_result/?id=2887' },
+  thanks: { text: '恁仔細', roman: 'anˋ ziiˋ se', meaning: '謝謝' },
+  good: { text: '好', roman: 'hoˋ', meaning: '好' },
+  tomorrow: { text: '天光', roman: 'tienˊ gongˊ', meaning: '明天' }
+};
+const stages = [
+  { title: '問候港', task: '向早起的船長打招呼', lesson: [words.morning, words.good], questions: [
+    { prompt: '一早遇到船長，要怎麼說「早安」？', options: ['好', '恁早', '天光'], answer: 1, word: words.morning },
+    { prompt: '「好」的四縣腔拼音是哪一個？', options: ['hoˋ', 'se', 'zoˋ'], answer: 0, word: words.good }
+  ]},
+  { title: '人情村', task: '謝謝幫忙指路的村民，約好明天再見', lesson: [words.thanks, words.tomorrow], questions: [
+    { prompt: '村民幫你指路，哪一句表示「謝謝」？', options: ['恁早', '天光', '恁仔細'], answer: 2, word: words.thanks },
+    { prompt: '村民說「天光」，指的是什麼時候？', options: ['明天', '早安', '今天'], answer: 0, word: words.tomorrow }
+  ]},
+  { title: '聲調山', task: '辨認拼音裡的聲調記號，登上山頂', lesson: [words.morning, words.tomorrow, words.thanks], questions: [
+    { prompt: '「恁早」的兩個音節都標上聲（ˋ），哪個拼法正確？', options: ['anˊ zoˊ', 'an zo', 'anˋ zoˋ'], answer: 2, word: words.morning },
+    { prompt: '「天光」的兩個音節都標陰平（ˊ），哪個拼法正確？', options: ['tienˋ gongˋ', 'tienˊ gongˊ', 'tien gong'], answer: 1, word: words.tomorrow },
+    { prompt: '「恁仔細」裡，哪個音節寫作 se，沒有附加聲調符號？', options: ['恁', '仔', '細'], answer: 2, word: words.thanks }
+  ]}
+];
+const dictionary = 'https://elearning.hakka.gov.tw/hakka/dictionary?keyword=';
+const saveKey = 'hakka-mission-island-progress-v1';
+let completed = 0;
+try {
+  const saved = Number(localStorage.getItem(saveKey));
+  if (Number.isInteger(saved) && saved >= 0 && saved <= stages.length) completed = saved;
+} catch {}
+const mission = document.querySelector('#mission');
+const title = document.querySelector('#missionTitle');
+const body = document.querySelector('#missionBody');
+const route = document.querySelector('#route');
+const pins = [...document.querySelectorAll('.pin')];
+let current = 0;
+let questionIndex = 0;
+let opener;
+function updateMap() {
+  document.querySelector('#progressText').textContent = `已通關 ${completed} / ${stages.length}`;
+  document.querySelector('#progressBar').value = completed;
+  stages.forEach((stage, index) => {
+    const status = index < completed ? '已通關' : index === completed ? '可挑戰' : '待解鎖';
+    const card = route.children[index];
+    card.disabled = pins[index].disabled = index > completed;
+    card.querySelector('span').textContent = `${status} · ${stage.task}`;
+    pins[index].setAttribute('aria-label', `${stage.title}，${status}`);
+  });
+}
+function lesson() {
+  const stage = stages[current];
+  title.textContent = stage.title;
+  body.innerHTML = `<p>${stage.task}。</p>${stage.lesson.map(word =>
+    `<div class="word"><div><strong>${word.text}</strong> · ${word.meaning}<span class="roman">${word.roman}</span></div><a href="${word.url || dictionary + encodeURIComponent(word.text)}" target="_blank" rel="noopener" aria-label="查詢${word.text}的四縣腔發音（另開分頁）">查發音</a></div>`
+  ).join('')}<button type="button" class="primary">開始挑戰</button>`;
+  body.querySelector('button').onclick = () => { questionIndex = 0; question(); };
+  title.focus();
+}
+function question() {
+  const stage = stages[current];
+  const item = stage.questions[questionIndex];
+  title.textContent = `${stage.title} · ${questionIndex + 1} / ${stage.questions.length}`;
+  body.innerHTML = `<p>${item.prompt}</p>${item.options.map(option =>
+    `<button type="button" class="answer">${option}</button>`
+  ).join('')}<div class="feedback" role="status"></div>`;
+  const answers = [...body.querySelectorAll('button')];
+  const feedback = body.querySelector('.feedback');
+  answers.forEach((answer, index) => {
+    answer.onclick = () => {
+      if (index !== item.answer) {
+        answer.classList.add('retry');
+        feedback.textContent = '再試一次。選另一個答案看看。';
+        return;
+      }
+      answer.classList.add('correct');
+      answers.forEach(button => { button.disabled = true; });
+      feedback.textContent = `答對了！${item.word.text}（${item.word.roman}）是「${item.word.meaning}」。`;
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'primary';
+      next.textContent = questionIndex + 1 === stage.questions.length ? '領取通關印章' : '下一題';
+      next.onclick = () => {
+        questionIndex += 1;
+        if (questionIndex === stage.questions.length) finish();
+        else question();
+      };
+      body.append(next);
+      next.focus();
+    };
+  });
+  title.focus();
+}
+function finish() {
+  completed = Math.max(completed, current + 1);
+  let stored = true;
+  try { localStorage.setItem(saveKey, String(completed)); } catch { stored = false; }
+  updateMap();
+  title.textContent = `${stages[current].title}通關！`;
+  const nextStage = stages[current + 1];
+  body.innerHTML = `<p>${nextStage ? '已解鎖' + nextStage.title + '。' : '你已收集全部三枚任務印章！'}</p>${stored ? '' : '<p>目前瀏覽器無法儲存進度。重新開啟網頁後可再挑戰。</p>'}<button type="button" class="primary">${nextStage ? '前往' + nextStage.title : '回到地圖'}</button>`;
+  body.querySelector('button').onclick = () => {
+    if (!nextStage) { mission.close(); return; }
+    current += 1;
+    opener = pins[current];
+    lesson();
+  };
+  title.focus();
+}
+function openStage(index, button) {
+  if (index > completed) return;
+  current = index;
+  opener = button;
+  mission.showModal();
+  lesson();
+}
+stages.forEach((stage, index) => {
+  const card = document.createElement('button');
+  card.className = 'card';
+  card.type = 'button';
+  card.innerHTML = `<strong>${stage.title}</strong><span></span>`;
+  card.onclick = () => openStage(index, card);
+  pins[index].onclick = () => openStage(index, pins[index]);
+  route.append(card);
+});
+mission.querySelector('.close').onclick = () => mission.close();
+mission.addEventListener('close', () => opener?.focus());
+updateMap();
+
+const canvas = document.querySelector('#island');
+const pen = canvas.getContext('2d');
+function drawIsland() {
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  pen.setTransform(canvas.width / 1000, 0, 0, canvas.height / 500, 0, 0);
+  const sea = pen.createLinearGradient(0, 0, 1000, 500);
+  sea.addColorStop(0, '#acdcd1');
+  sea.addColorStop(1, '#50a8a7');
+  pen.fillStyle = sea;
+  pen.fillRect(0, 0, 1000, 500);
+  for (let row = 0; row < 10; row++) {
+    for (let col = 0; col < 13; col++) {
+      const x = col * 83 + (row % 2) * 32, y = row * 59 + 25;
+      pen.beginPath(); pen.moveTo(x, y); pen.quadraticCurveTo(x + 12, y + 7, x + 26, y);
+      pen.strokeStyle = '#f2fff18c'; pen.lineWidth = 2; pen.stroke();
+    }
+  }
+  const shore = new Path2D('M120 334 Q88 296 128 256 Q159 219 237 217 Q299 214 341 161 Q382 112 454 128 Q521 151 578 109 Q651 47 730 72 Q795 86 823 120 Q865 139 889 176 Q932 209 884 252 Q853 278 785 276 Q726 269 682 310 Q613 371 527 345 Q460 323 409 359 Q347 414 270 403 Q175 396 120 334 Z');
+  pen.fillStyle = '#bce5be'; pen.strokeStyle = '#bce5be'; pen.lineWidth = 39; pen.stroke(shore);
+  pen.strokeStyle = '#f9d99a'; pen.lineWidth = 19; pen.stroke(shore);
+  pen.fillStyle = '#82aa63'; pen.fill(shore);
+  const meadow = new Path2D('M122 333 Q211 260 294 282 Q380 309 460 228 Q500 195 582 208 Q679 222 745 159 Q809 109 893 171 L934 400 L127 454 Z');
+  pen.save(); pen.clip(shore); pen.fillStyle = '#a3c578'; pen.fill(meadow); pen.restore();
+  const trail = new Path2D('M230 337 Q301 282 365 301 T510 250 Q570 190 635 217 T780 160');
+  pen.lineCap = 'round'; pen.strokeStyle = '#659357'; pen.lineWidth = 12; pen.stroke(trail);
+  pen.strokeStyle = '#fff1bf'; pen.lineWidth = 5; pen.setLineDash([5, 11]); pen.stroke(trail); pen.setLineDash([]);
+  const trees = [[181,277],[203,259],[278,366],[304,354],[344,264],[363,242],[391,232],[422,169],[440,162],[470,175],[567,279],[591,298],[611,274],[681,263],[702,244],[754,224],[812,232],[837,212],[850,194],[665,129],[688,114]];
+  trees.forEach(([x,y], index) => {
+    pen.fillStyle = '#846044'; pen.fillRect(x - 2, y - 1, 4, 10);
+    pen.beginPath(); pen.ellipse(x, y - 8, 9 + index % 4, 12 + index % 3, .12, 0, 2 * Math.PI);
+    pen.fillStyle = index % 2 ? '#4e8051' : '#346c50'; pen.fill();
+  });
+  pen.fillStyle = '#416e5c'; pen.fill(new Path2D('M693 148 L740 82 Q746 74 750 83 L799 149 Z'));
+  pen.fillStyle = '#f5eed8'; pen.fill(new Path2D('M726 104 L740 82 Q746 74 750 83 L766 106 L750 101 L742 109 L735 101 Z'));
+  pen.fillStyle = '#aa7652'; pen.fillRect(155,342,47,9); pen.fillRect(155,358,47,7);
+  pen.fillStyle = '#815d44'; pen.fillRect(155,338,6,32); pen.fillRect(196,338,6,32);
+}
+new ResizeObserver(drawIsland).observe(canvas);
+drawIsland();
+</script>
+</html>
