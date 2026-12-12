@@ -5,101 +5,112 @@
 <meta name="theme-color" content="#f6f4ea">
 <title>客語任務島｜四縣腔</title>
 <style>
+
 :root{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#203a30;background:#f6f4ea;line-height:1.55}
 *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #a84921;outline-offset:4px}a{color:#245743}
-header,main,footer{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,44px)}
-header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dcded0;font-weight:800}
-.brand{display:flex;align-items:center;gap:10px}.seal{display:grid;place-items:center;background:#234c3b;color:white;border-radius:12px;width:38px;height:38px}.dialect{font-size:.88rem;border:1px solid #c4cfc1;border-radius:30px;padding:5px 12px}
-.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin:36px 0 22px}
-h1{font-size:clamp(2.5rem,7vw,4.6rem);letter-spacing:-.045em;line-height:1;margin:0 0 12px}p{margin:0 0 12px}.intro p{margin:0}
 .progress{background:#e8eddf;border-radius:14px;padding:10px 16px;font-weight:750;min-width:146px}progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:#2f634b}
-.map{position:relative;height:clamp(345px,53vw,500px);overflow:hidden;border-radius:24px;background:#8bd2cb;isolation:isolate}
-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.map small{position:absolute;top:16px;left:16px;color:#173f3c;background:#e1f3e9;border-radius:50px;padding:5px 12px;font-weight:750;font-size:.875rem}
-.pin{position:absolute;transform:translate(-50%,-50%);border:2px solid #fff7e6;border-radius:16px;background:#234c3b;color:white;padding:8px 12px;box-shadow:0 5px 0 #16372d,0 10px 20px #20453655;font-weight:800;white-space:nowrap}
-.pin:disabled{cursor:default;background:#f5ecd4;color:#4b5440;border-color:#fbf6e8;box-shadow:0 4px 0 #8b8364}
-.pin span{display:block;font-size:1.65rem;line-height:1.15}.pin:nth-of-type(1){left:23%;top:67%}.pin:nth-of-type(2){left:51%;top:50%}.pin:nth-of-type(3){left:78%;top:32%}
-.route{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0 28px}
-.card{text-align:left;background:#fffdf5;border:1px solid #d9ddce;border-radius:15px;color:inherit;padding:14px;min-height:86px}.card strong,.card span{display:block}.card span{font-size:.9rem;color:#465d50}.card:enabled:hover{border-color:#3a7056}.card:disabled{cursor:default;background:#eceee3}
-footer{padding-bottom:24px;color:#465d50;font-size:.9rem}
 dialog{border:0;border-radius:24px;padding:clamp(20px,5vw,34px);max-width:570px;width:calc(100% - 28px);color:inherit;background:#fffdf5;box-shadow:0 22px 80px #122d2b66;max-height:88dvh}dialog::backdrop{background:#133832a8}h2{margin:0 42px 10px 0;font-size:1.8rem;line-height:1.2}.close{position:absolute;right:16px;top:15px;background:#e8eddf;border:0;border-radius:50%;height:40px;width:40px;font-size:1.3rem;color:inherit}
 .word{display:grid;grid-template-columns:1fr auto;gap:5px;border-bottom:1px solid #dde4d8;padding:10px 0}.word strong{font-size:1.22rem}.word a{align-self:center}.roman{display:block;color:#4f6156}
 .primary,.answer{display:block;width:100%;border-radius:12px;padding:11px 14px;font-weight:750}.primary{margin-top:15px;background:#254f3d;color:white;border:1px solid #254f3d}.answer{margin-top:9px;background:#eff2e9;color:#234c3b;border:1px solid #bfcbbd;text-align:left}.answer:enabled:hover{background:#e0eadb}.answer.correct{background:#d7ecce}.answer:disabled{cursor:default}.feedback{margin-top:12px;min-height:1.5em}.retry{background:#f7ebd1}
-@media(max-width:540px){.route{grid-template-columns:1fr;gap:7px}.card{min-height:0}.pin{padding:7px 8px;font-size:.85rem}.intro{margin-top:26px}}
+html,body{width:100%;min-height:100%;background:#182f2c;color:#f9efd5}
+header,main{max-width:none;padding:0;margin:0}
+.game{position:relative;height:100dvh;min-height:440px;overflow:hidden;background:#285a55}
+.world{position:absolute;inset:0;outline:none;background:radial-gradient(at 50% 40%,#6eac9e,#275955)}
+.world canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:auto}
+.hud{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.hud-panel{background:#1b3d35f5;border:1px solid #83a491;color:#fff4dc;border-radius:15px;padding:10px 14px;box-shadow:0 6px 24px #20333037}
+.hud h1{font-size:clamp(1.25rem,3.8vw,2rem);line-height:1.15;letter-spacing:0;margin:0 0 5px}
+.hud p{margin:0;font-size:.9rem}
+.stats{text-align:right;min-width:143px}
+.stats progress{margin:4px 0 6px;accent-color:#ffd384}
+.objective{position:absolute;left:20px;bottom:66px;max-width:calc(100% - 40px);pointer-events:none}
+.objective strong{display:block}
+#worldMessage{font-size:.9rem;color:#e1e8cd}
+.play-help{position:absolute;bottom:18px;left:20px;margin:0;font-size:.9rem;font-weight:650;text-shadow:0 1px 4px #19362c;background:#234c40e8;padding:6px 10px;border-radius:8px}
+kbd{font-family:inherit;color:#ffe6a6}
+#worldTags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#worldTags span{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);background:#263e37ed;color:#fff3d5;border:1px solid #faeed5;border-radius:20px;padding:3px 10px;font-weight:800;font-size:.87rem}
+#worldTags .current{color:#302e22;background:#ffe392;border-color:#fff2be}
+#action{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);padding:9px 16px;border-radius:12px;border:2px solid #fff3cf;background:#294d3c;color:#fff3d6;font-weight:800;white-space:nowrap}
+.touch{display:none;position:absolute;right:16px;bottom:16px;grid-template-columns:repeat(3,48px);gap:4px;touch-action:none}
+.touch button{font:800 1rem inherit;color:#fff2ce;background:#21463de8;border:1px solid #9caf88;border-radius:11px;height:44px;touch-action:none}
+.touch button:first-child{grid-column:2}.touch button:nth-child(2){grid-column:1}
+dialog{color:#203a30}dialog .word{grid-template-columns:1fr auto;align-items:center}.word-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.sound{padding:5px 8px;border:1px solid #b8c7b5;background:#e5eee0;border-radius:8px;color:#234c3b;font-weight:700}.word-controls a{font-size:.875rem}.credit{margin-top:10px;font-size:.875rem;color:#526457}.credit a{color:inherit}
+@media(pointer:coarse){.touch{display:grid}.play-help{display:none}.objective{bottom:18px;max-width:calc(100% - 190px)}#action{bottom:26%}}
+@media(max-width:530px){.hud{top:10px;left:10px;right:10px}.hud-panel{padding:7px 9px}.stats{min-width:105px}.hud p,.stats{font-size:.82rem}.objective,.play-help{left:10px}}
 </style>
-<header><div class="brand"><span class="seal" aria-hidden="true">客</span>四縣客語</div><span class="dialect">四縣腔</span></header>
-<main>
-<section class="intro">
-<div><h1>客語任務島</h1><p>沿著島上的路線學客語。完成一站，就能解鎖下一站。</p></div>
-<div class="progress"><span id="progressText" aria-live="polite"></span><progress id="progressBar" max="3" aria-label="通關進度"></progress></div>
-</section>
-<section class="map" aria-label="任務島地圖">
-<canvas id="island" aria-hidden="true"></canvas><small>任務地圖</small>
-<button type="button" class="pin" data-stage="0"><span aria-hidden="true">⚓</span>問候港</button>
-<button type="button" class="pin" data-stage="1"><span aria-hidden="true">🏮</span>人情村</button>
-<button type="button" class="pin" data-stage="2"><span aria-hidden="true">⛰️</span>聲調山</button>
-</section>
-<section class="route" id="route" aria-label="任務清單"></section>
-</main>
-<footer>教材參考 <a href="https://ecenter8.moe.gov.tw/" target="_blank" rel="noopener">教育部臺灣客語辭典</a> · <a href="https://elearning.hakka.gov.tw/hakka/files/downloads/508.pdf" target="_blank" rel="noopener">客委會四縣腔基本詞彙</a></footer>
-<dialog id="mission" aria-labelledby="missionTitle">
+<main class="game">
+<div id="viewport" tabindex="0" class="world" aria-label="任務島 3D 地圖"><div id="worldTags" aria-hidden="true"></div></div>
+<div class="hud">
+<div class="hud-panel"><h1>客語任務島</h1><p>四縣腔 · 3D 探索</p></div>
+<div class="hud-panel stats"><span id="progressText" aria-live="polite"></span><progress id="progressBar" max="3" aria-label="通關進度"></progress><div id="health"></div></div>
+</div>
+<div class="objective hud-panel"><strong id="goal"></strong><span id="worldMessage">正在載入 3D 地圖…</span></div>
+<p class="play-help"><kbd>W A S D</kbd> 移動 · <kbd>E</kbd> 交談</p>
+<button type="button" id="action" hidden></button>
+<div class="touch" aria-label="移動控制"><button data-move="w" aria-label="向前">↑</button><button data-move="a" aria-label="向左">←</button><button data-move="s" aria-label="向後">↓</button><button data-move="d" aria-label="向右">→</button></div>
+</main><dialog id="mission" aria-labelledby="missionTitle">
 <button class="close" type="button" aria-label="關閉任務">×</button><h2 id="missionTitle" tabindex="-1"></h2><div id="missionBody"></div>
 </dialog>
 <script>
+const dictionary = 'https://elearning.hakka.gov.tw/hakka/dictionary?keyword=';
+const recordings = 'https://hakkadict.moe.edu.tw/static/audio/';
 const words = {
-  morning: { text: '恁早', roman: 'anˋ zoˋ', meaning: '早安', url: 'https://ecenter8.moe.gov.tw/search_result/?id=2887' },
-  thanks: { text: '恁仔細', roman: 'anˋ ziiˋ se', meaning: '謝謝' },
-  good: { text: '好', roman: 'hoˋ', meaning: '好' },
-  tomorrow: { text: '天光', roman: 'tienˊ gongˊ', meaning: '明天' }
+  morning: { text:'恁早', roman:'anˋ zoˋ', meaning:'早安', audio:'https://elearning.hakka.gov.tw/hakka/files/living_sentences/practice/1/1/66.mp3' },
+  thanks: { text:'恁仔細', roman:'anˋ ziiˋ se', meaning:'謝謝', audio:recordings+'hk0000000120-1-1.mp3' },
+  tomorrow: { text:'天光日', roman:'tienˊ gongˊ ngidˋ', meaning:'明天', audio:recordings+'hk0000012894-1-1.mp3' }
 };
 const stages = [
-  { title: '問候港', task: '向早起的船長打招呼', lesson: [words.morning, words.good], questions: [
-    { prompt: '一早遇到船長，要怎麼說「早安」？', options: ['好', '恁早', '天光'], answer: 1, word: words.morning },
-    { prompt: '「好」的四縣腔拼音是哪一個？', options: ['hoˋ', 'se', 'zoˋ'], answer: 0, word: words.good }
+  { title:'問候港', task:'向早起的船長打招呼', lesson:[words.morning], questions:[
+    { prompt:'一早遇到船長，要怎麼說「早安」？', options:['恁仔細','恁早','天光日'], answer:1, word:words.morning },
+    { prompt:'「恁早」的四縣腔拼音是哪一個？', options:['anˋ zoˋ','anˊ zoˊ','an zo'], answer:0, word:words.morning }
   ]},
-  { title: '人情村', task: '謝謝幫忙指路的村民，約好明天再見', lesson: [words.thanks, words.tomorrow], questions: [
-    { prompt: '村民幫你指路，哪一句表示「謝謝」？', options: ['恁早', '天光', '恁仔細'], answer: 2, word: words.thanks },
-    { prompt: '村民說「天光」，指的是什麼時候？', options: ['明天', '早安', '今天'], answer: 0, word: words.tomorrow }
+  { title:'人情村', task:'謝謝幫忙指路的村民，約好明天再見', lesson:[words.thanks,words.tomorrow], questions:[
+    { prompt:'村民幫你指路，哪一句表示「謝謝」？', options:['恁早','天光日','恁仔細'], answer:2, word:words.thanks },
+    { prompt:'村民說「天光日」，指的是什麼時候？', options:['明天','早安','今天'], answer:0, word:words.tomorrow }
   ]},
-  { title: '聲調山', task: '辨認拼音裡的聲調記號，登上山頂', lesson: [words.morning, words.tomorrow, words.thanks], questions: [
-    { prompt: '「恁早」的兩個音節都標上聲（ˋ），哪個拼法正確？', options: ['anˊ zoˊ', 'an zo', 'anˋ zoˋ'], answer: 2, word: words.morning },
-    { prompt: '「天光」的兩個音節都標陰平（ˊ），哪個拼法正確？', options: ['tienˋ gongˋ', 'tienˊ gongˊ', 'tien gong'], answer: 1, word: words.tomorrow },
-    { prompt: '「恁仔細」裡，哪個音節寫作 se，沒有附加聲調符號？', options: ['恁', '仔', '細'], answer: 2, word: words.thanks }
+  { title:'聲調山', task:'辨認拼音裡的聲調記號', lesson:[words.morning,words.tomorrow,words.thanks], questions:[
+    { prompt:'「恁早」的兩個音節都標上聲（ˋ），哪個拼法正確？', options:['anˊ zoˊ','an zo','anˋ zoˋ'], answer:2, word:words.morning },
+    { prompt:'「天光日」的前兩個音節都標陰平（ˊ），哪個拼法正確？', options:['tienˋ gongˋ ngidˋ','tienˊ gongˊ ngidˋ','tien gong ngidˋ'], answer:1, word:words.tomorrow },
+    { prompt:'「恁仔細」裡，哪個音節寫作 se，沒有附加聲調符號？', options:['恁','仔','細'], answer:2, word:words.thanks }
   ]}
 ];
-const dictionary = 'https://elearning.hakka.gov.tw/hakka/dictionary?keyword=';
 const saveKey = 'hakka-mission-island-progress-v1';
 let completed = 0;
 try {
   const saved = Number(localStorage.getItem(saveKey));
-  if (Number.isInteger(saved) && saved >= 0 && saved <= stages.length) completed = saved;
+  if (Number.isInteger(saved) && saved >= 0 && saved <= stages.length) completed=saved;
 } catch {}
-const mission = document.querySelector('#mission');
-const title = document.querySelector('#missionTitle');
-const body = document.querySelector('#missionBody');
-const route = document.querySelector('#route');
-const pins = [...document.querySelectorAll('.pin')];
-let current = 0;
-let questionIndex = 0;
-let opener;
+const mission=document.querySelector('#mission');
+const title=document.querySelector('#missionTitle');
+const body=document.querySelector('#missionBody');
+let current=0;
+let questionIndex=0;
+const voice=new Audio();
 function updateMap() {
-  document.querySelector('#progressText').textContent = `已通關 ${completed} / ${stages.length}`;
-  document.querySelector('#progressBar').value = completed;
-  stages.forEach((stage, index) => {
-    const status = index < completed ? '已通關' : index === completed ? '可挑戰' : '待解鎖';
-    const card = route.children[index];
-    card.disabled = pins[index].disabled = index > completed;
-    card.querySelector('span').textContent = `${status} · ${stage.task}`;
-    pins[index].setAttribute('aria-label', `${stage.title}，${status}`);
-  });
+  document.querySelector('#progressText').textContent='已通關 '+completed+' / '+stages.length;
+  document.querySelector('#progressBar').value=completed;
+  updateHUD();
 }
 function lesson() {
-  const stage = stages[current];
-  title.textContent = stage.title;
-  body.innerHTML = `<p>${stage.task}。</p>${stage.lesson.map(word =>
-    `<div class="word"><div><strong>${word.text}</strong> · ${word.meaning}<span class="roman">${word.roman}</span></div><a href="${word.url || dictionary + encodeURIComponent(word.text)}" target="_blank" rel="noopener" aria-label="查詢${word.text}的四縣腔發音（另開分頁）">查發音</a></div>`
-  ).join('')}<button type="button" class="primary">開始挑戰</button>`;
-  body.querySelector('button').onclick = () => { questionIndex = 0; question(); };
+  const stage=stages[current];
+  title.textContent=stage.title;
+  body.innerHTML='<p>'+stage.task+'。</p>'+stage.lesson.map((word,index)=>
+    '<div class="word"><div><strong>'+word.text+'</strong> · '+word.meaning+'<span class="roman">'+word.roman+'</span></div><div class="word-controls"><button type="button" class="sound" data-sound="'+index+'" aria-label="播放'+word.text+'的四縣腔發音">播放發音</button><a href="'+dictionary+encodeURIComponent(word.text)+'&amp;main_word='+encodeURIComponent(word.text)+'" target="_blank" rel="noopener" aria-label="到哈客網路學院查詢'+word.text+'（另開分頁）">查詞典</a></div></div>'
+  ).join('')+'<div class="feedback" role="status"></div><div class="credit">錄音來源 <a href="https://hakkadict.moe.edu.tw/directions/" target="_blank" rel="noopener">教育部《臺灣客語辭典》</a>（<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/" target="_blank" rel="noopener">CC BY-ND 3.0 TW</a>）及 <a href="https://elearning.hakka.gov.tw/hakka/living-sentence?c=5&amp;d=1&amp;v=1" target="_blank" rel="noopener">哈客網路學院</a></div><button type="button" class="primary">開始挑戰</button>';
+  const feedback=body.querySelector('.feedback');
+  let playback=0;
+  body.querySelectorAll('.sound').forEach(button=>{
+    button.onclick=async ()=>{
+      const word=stage.lesson[Number(button.dataset.sound)];
+      const attempt=++playback;
+      feedback.textContent='';
+      voice.src=word.audio;
+      try { await voice.play(); }
+      catch { if(attempt===playback && mission.open) feedback.textContent='發音暫時無法播放，請再試一次。'; }
+    };
+  });
+  body.querySelector('.primary').onclick=()=>{ voice.pause(); questionIndex=0; question(); };
   title.focus();
 }
 function question() {
@@ -136,83 +147,410 @@ function question() {
   });
   title.focus();
 }
+
 function finish() {
-  completed = Math.max(completed, current + 1);
-  let stored = true;
-  try { localStorage.setItem(saveKey, String(completed)); } catch { stored = false; }
+  completed=Math.max(completed,current+1);
+  let stored=true;
+  try {localStorage.setItem(saveKey,String(completed));} catch {stored=false;}
   updateMap();
-  title.textContent = `${stages[current].title}通關！`;
-  const nextStage = stages[current + 1];
-  body.innerHTML = `<p>${nextStage ? '已解鎖' + nextStage.title + '。' : '你已收集全部三枚任務印章！'}</p>${stored ? '' : '<p>目前瀏覽器無法儲存進度。重新開啟網頁後可再挑戰。</p>'}<button type="button" class="primary">${nextStage ? '前往' + nextStage.title : '回到地圖'}</button>`;
-  body.querySelector('button').onclick = () => {
-    if (!nextStage) { mission.close(); return; }
-    current += 1;
-    opener = pins[current];
-    lesson();
-  };
+  title.textContent=stages[current].title+'通關！';
+  const next=stages[current+1];
+  body.innerHTML='<p>'+(next?'已解鎖'+next.title+'。回到島上找下一位任務角色。':'你已收集全部三枚任務印章！')+'</p>'+
+    (stored?'':'<p>瀏覽器暫時無法儲存進度。</p>')+'<button type="button" class="primary">回到島上</button>';
+  body.querySelector('.primary').onclick=()=>mission.close();
   title.focus();
 }
-function openStage(index, button) {
-  if (index > completed) return;
-  current = index;
-  opener = button;
+function openStage(index) {
+  if (index>completed || mission.open) return;
+  movement.clear();
+  current=index;
   mission.showModal();
   lesson();
 }
-stages.forEach((stage, index) => {
-  const card = document.createElement('button');
-  card.className = 'card';
-  card.type = 'button';
-  card.innerHTML = `<strong>${stage.title}</strong><span></span>`;
-  card.onclick = () => openStage(index, card);
-  pins[index].onclick = () => openStage(index, pins[index]);
-  route.append(card);
+mission.querySelector('.close').onclick=()=>mission.close();
+mission.addEventListener('close',()=>voice.pause());
+const viewport = document.querySelector('#viewport');
+const message = document.querySelector('#worldMessage');
+const action = document.querySelector('#action');
+const goal = document.querySelector('#goal');
+const health = document.querySelector('#health');
+const movement = new Set();
+const locations = [
+  { x:-3, z:14, color:0xffcc75, name:'船長', place:'問候港' },
+  { x:7, z:0, color:0xff9c80, name:'村民', place:'人情村' },
+  { x:-2, z:-17, color:0xdbb7ff, name:'守山人', place:'聲調山' }
+];
+let hearts = 3;
+let wins = 0;
+let nearby = -1;
+let safeUntil = 0;
+let encountered = null;
+let resetAdventurer = () => {};
+let removeMonster = () => {};
+const keyMap = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', ArrowUp:'w', ArrowLeft:'a', ArrowDown:'s', ArrowRight:'d' };
+function updateHUD() {
+  health.textContent = '愛心 ' + hearts + ' / 3 · 擊退 ' + wins;
+  goal.textContent = completed < locations.length
+    ? '前往' + locations[completed].place + '，找' + locations[completed].name
+    : '三座任務站已通關 · 繼續探索島上';
+}
+function interact() {
+  if (nearby >= 0 && nearby <= completed && !mission.open) openStage(nearby);
+}
+addEventListener('keydown', event => {
+  if (mission.open || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (keyMap[event.code]) {
+    event.preventDefault();
+    movement.add(keyMap[event.code]);
+  }
+  if (event.code === 'KeyE' && !event.repeat) interact();
 });
-mission.querySelector('.close').onclick = () => mission.close();
-mission.addEventListener('close', () => opener?.focus());
-updateMap();
+addEventListener('keyup', event => movement.delete(keyMap[event.code]));
+addEventListener('blur', () => movement.clear());
+document.addEventListener('visibilitychange', () => movement.clear());
+document.querySelectorAll('[data-move]').forEach(button => {
+  const key = button.dataset.move;
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    if (!mission.open) movement.add(key);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(type, () => movement.delete(key));
+  }
+});
+action.onclick = interact;
+function battle(monster) {
+  if (mission.open) return;
+  encountered = monster;
+  movement.clear();
+  const questions = stages.slice(0, Math.min(completed + 1, stages.length)).flatMap(stage => stage.questions);
+  const item = questions[Math.floor(Math.random() * questions.length)];
+  const options = item.options.map((text,index) => ({text, correct:index === item.answer}));
+  for (let index = options.length - 1; index > 0; index--) {
+    const pick = Math.floor(Math.random() * (index + 1));
+    [options[index],options[pick]] = [options[pick],options[index]];
+  }
+  title.textContent = '野生糰怪出現！';
+  body.innerHTML = '<p>用四縣腔客語作答，反擊糰怪。</p><p>' + item.prompt + '</p>'
+    + options.map(option => '<button type="button" class="answer">' + option.text + '</button>').join('')
+    + '<div class="feedback" role="status"></div>';
+  const buttons = [...body.querySelectorAll('.answer')];
+  const feedback = body.querySelector('.feedback');
+  buttons.forEach((button,index) => {
+    button.onclick = () => {
+      if (!options[index].correct) {
+        hearts--;
+        updateHUD();
+        button.disabled = true;
+        button.classList.add('retry');
+        if (hearts > 0) { feedback.textContent = '失去一顆愛心，再試一次！'; return; }
+      }
+      buttons.forEach(answer => { answer.disabled = true; });
+      if (hearts > 0) {
+        button.classList.add('correct');
+        wins++;
+        removeMonster(monster);
+        updateHUD();
+        feedback.textContent = '反擊成功！' + item.word.text + '（' + item.word.roman + '）是「' + item.word.meaning + '」。';
+      } else {
+        feedback.textContent = '愛心用完了。回港口休息後再出發。';
+      }
+      const next = document.createElement('button');
+      next.className = 'primary';
+      next.textContent = hearts ? '繼續探索' : '回到港口';
+      next.onclick = () => mission.close();
+      body.append(next);
+      next.focus();
+    };
+  });
+  mission.showModal();
+  title.focus();
+}
+mission.addEventListener('close', () => {
+  movement.clear();
+  if (encountered) {
+    if (hearts === 0) {
+      hearts = 3;
+      resetAdventurer();
+      updateHUD();
+    }
+    safeUntil = performance.now() + 3200;
+    encountered = null;
+  } else {
+    safeUntil = performance.now() + 1500;
+  }
+  viewport.focus({preventScroll:true});
+});
+updateHUD();
 
-const canvas = document.querySelector('#island');
-const pen = canvas.getContext('2d');
-function drawIsland() {
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  const scale = window.devicePixelRatio || 1;
-  canvas.width = width * scale;
-  canvas.height = height * scale;
-  pen.setTransform(canvas.width / 1000, 0, 0, canvas.height / 500, 0, 0);
-  const sea = pen.createLinearGradient(0, 0, 1000, 500);
-  sea.addColorStop(0, '#acdcd1');
-  sea.addColorStop(1, '#50a8a7');
-  pen.fillStyle = sea;
-  pen.fillRect(0, 0, 1000, 500);
-  for (let row = 0; row < 10; row++) {
-    for (let col = 0; col < 13; col++) {
-      const x = col * 83 + (row % 2) * 32, y = row * 59 + 25;
-      pen.beginPath(); pen.moveTo(x, y); pen.quadraticCurveTo(x + 12, y + 7, x + 26, y);
-      pen.strokeStyle = '#f2fff18c'; pen.lineWidth = 2; pen.stroke();
+async function buildWorld() {
+  const T = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+  const scene = new T.Scene();
+  scene.background = new T.Color('#bcdfde');
+  scene.fog = new T.Fog('#bcdfde',53,105);
+  const renderer = new T.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  viewport.prepend(renderer.domElement);
+  renderer.domElement.setAttribute('aria-hidden','true');
+  const camera = new T.PerspectiveCamera(48,1,.1,130);
+  const sun = new T.DirectionalLight('#fff1c9',2.25);
+  sun.position.set(-19,28,13);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-30,right:30,top:33,bottom:-33,far:85});
+  sun.shadow.normalBias = .045;
+  scene.add(sun,new T.HemisphereLight('#d6f4ff','#6a543c',2.05));
+  const materials = new Map();
+  const box = new T.BoxGeometry(1,1,1);
+  const ball = new T.SphereGeometry(1,16,12);
+  const cone = new T.ConeGeometry(1,1,6);
+  const cylinder = new T.CylinderGeometry(1,1,1,12);
+  function mesh(parent, geometry, color, x,y,z, sx,sy,sz, shadows=true) {
+    if (!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.85}));
+    const model = new T.Mesh(geometry,materials.get(color));
+    model.position.set(x,y,z);
+    model.scale.set(sx,sy,sz);
+    model.castShadow = shadows;
+    model.receiveShadow = true;
+    parent.add(model);
+    return model;
+  }
+  const floor = new T.CylinderGeometry(1,1,1,48);
+  mesh(scene,box,0x65b7b3,0,-1.55,0,180,.2,180,false);
+  mesh(scene,floor,0xf2d29b,0,-.72,0,25.3,1.1,32,false);
+  mesh(scene,floor,0x94ba70,0,-.13,0,24,.26,30,false);
+  const blocking = [];
+  function isWalkable(x,z,radius=.36) {
+    return (x/23.2)**2+(z/29.2)**2 < 1 &&
+      blocking.every(item => Math.hypot(x-item.x,z-item.z) > item.r + radius);
+  }
+  function pathSegment(from,to) {
+    const length = Math.hypot(to.x-from.x,to.z-from.z);
+    for (let d=0;d<length;d+=.69) {
+      const f=d/length;
+      mesh(scene,floor,0xe5c187,from.x+(to.x-from.x)*f,.005,from.z+(to.z-from.z)*f,1.55,.012,1.55,false);
     }
   }
-  const shore = new Path2D('M120 334 Q88 296 128 256 Q159 219 237 217 Q299 214 341 161 Q382 112 454 128 Q521 151 578 109 Q651 47 730 72 Q795 86 823 120 Q865 139 889 176 Q932 209 884 252 Q853 278 785 276 Q726 269 682 310 Q613 371 527 345 Q460 323 409 359 Q347 414 270 403 Q175 396 120 334 Z');
-  pen.fillStyle = '#bce5be'; pen.strokeStyle = '#bce5be'; pen.lineWidth = 39; pen.stroke(shore);
-  pen.strokeStyle = '#f9d99a'; pen.lineWidth = 19; pen.stroke(shore);
-  pen.fillStyle = '#82aa63'; pen.fill(shore);
-  const meadow = new Path2D('M122 333 Q211 260 294 282 Q380 309 460 228 Q500 195 582 208 Q679 222 745 159 Q809 109 893 171 L934 400 L127 454 Z');
-  pen.save(); pen.clip(shore); pen.fillStyle = '#a3c578'; pen.fill(meadow); pen.restore();
-  const trail = new Path2D('M230 337 Q301 282 365 301 T510 250 Q570 190 635 217 T780 160');
-  pen.lineCap = 'round'; pen.strokeStyle = '#659357'; pen.lineWidth = 12; pen.stroke(trail);
-  pen.strokeStyle = '#fff1bf'; pen.lineWidth = 5; pen.setLineDash([5, 11]); pen.stroke(trail); pen.setLineDash([]);
-  const trees = [[181,277],[203,259],[278,366],[304,354],[344,264],[363,242],[391,232],[422,169],[440,162],[470,175],[567,279],[591,298],[611,274],[681,263],[702,244],[754,224],[812,232],[837,212],[850,194],[665,129],[688,114]];
-  trees.forEach(([x,y], index) => {
-    pen.fillStyle = '#846044'; pen.fillRect(x - 2, y - 1, 4, 10);
-    pen.beginPath(); pen.ellipse(x, y - 8, 9 + index % 4, 12 + index % 3, .12, 0, 2 * Math.PI);
-    pen.fillStyle = index % 2 ? '#4e8051' : '#346c50'; pen.fill();
+  const spawn = {x:-3,z:20};
+  pathSegment(spawn,locations[0]);
+  locations.slice(1).forEach((location,index) => pathSegment(locations[index],location));
+  function house(x,z,color) {
+    mesh(scene,box,0xf4d6a4,x,1.1,z,3,2.2,2.4);
+    mesh(scene,box,0x63473c,x,.58,z+1.21,.66,1.16,.06);
+    const roof=mesh(scene,new T.ConeGeometry(1,1,4),color,x,2.67,z,2.55,1.55,2.1);
+    roof.rotation.y=Math.PI/4;
+    blocking.push({x,z,r:1.7});
+  }
+  house(-8,14,0xde734f);
+  house(11,1,0xb95249);
+  house(10,-4,0xc46b4a);
+  house(14,-2,0x805650);
+  for (let index=0;index<8;index++) mesh(scene,box,0xa47353,-10,.05,23+index*.56,3,.28,.49);
+  for (const [x,z,h] of [[-9,-21,8],[-15,-15,6],[4,-23,7],[1,-25,6]]) {
+    mesh(scene,cone,0x718971,x,h*.31,z,3.5,h*.83,3.5);
+    blocking.push({x,z,r:2.4});
+  }
+  let seed=21839;
+  function sceneryRandom() { seed=(1664525*seed+1013904223)>>>0; return seed/4294967296; }
+  function clearance(x,z) {
+    const trail=[spawn,...locations];
+    return trail.slice(1).every((end,index)=>{
+      const start=trail[index], dx=end.x-start.x, dz=end.z-start.z;
+      const t=Math.max(0,Math.min(1,((x-start.x)*dx+(z-start.z)*dz)/(dx*dx+dz*dz)));
+      return Math.hypot(x-start.x-t*dx,z-start.z-t*dz)>2.45;
+    });
+  }
+  for (let index=0;index<110;index++) {
+    const x=sceneryRandom()*44-22,z=sceneryRandom()*54-27;
+    if (!isWalkable(x,z,1) || !clearance(x,z)) continue;
+    const size=.65+sceneryRandom()*.65;
+    mesh(scene,cylinder,0x795846,x,.7*size,z,.17*size,1.4*size,.17*size);
+    mesh(scene,cone,index%2?0x397957:0x4e8d55,x,1.9*size,z,.92*size,2.2*size,.92*size);
+    blocking.push({x,z,r:.48*size});
+  }
+  function makePerson(color,hat) {
+    const group=new T.Group();
+    scene.add(group);
+    mesh(group,box,color,0,1.05,0,.57,.6,.34);
+    mesh(group,ball,0xf1b989,0,1.62,0,.27,.29,.25);
+    mesh(group,cylinder,hat,0,1.79,0,.34,.06,.32);
+    mesh(group,ball,hat,0,1.85,0,.26,.14,.24);
+    for (const side of [-1,1]) mesh(group,ball,0x2d3832,side*.09,1.65,.225,.03,.035,.025);
+    const legs=[], arms=[];
+    for (const side of [-1,1]) {
+      const leg=new T.Group(),arm=new T.Group();
+      group.add(leg,arm);
+      leg.position.set(side*.16,.77,0);
+      arm.position.set(side*.36,1.28,0);
+      mesh(leg,box,0x344f52,0,-.28,0,.18,.56,.21);
+      mesh(leg,box,0x513b34,0,-.59,.045,.2,.18,.31);
+      mesh(arm,box,color,0,-.15,0,.16,.37,.18);
+      mesh(arm,ball,0xf1b989,0,-.37,0,.092,.106,.09);
+      legs.push(leg); arms.push(arm);
+    }
+    return {group,legs,arms};
+  }
+  function gait(person, stride, time) {
+    person.legs.forEach((leg,index) => {
+      const step=Math.sin(time*10+index*Math.PI)*stride;
+      leg.rotation.x=step;
+      person.arms[index].rotation.x=-step*.74;
+    });
+  }
+  const player=makePerson(0x25706c,0xfed081);
+  player.group.position.set(spawn.x,0,spawn.z);
+  player.group.rotation.y=Math.PI;
+  resetAdventurer=()=>{
+    player.group.position.set(spawn.x,0,spawn.z);
+    player.group.rotation.y=Math.PI;
+    follow.set(spawn.x,0,spawn.z);
+  };
+  const tagLayer=document.querySelector('#worldTags');
+  const guides=locations.map(location=>{
+    const agent=makePerson(location.color,0x63463e);
+    mesh(scene,cylinder,0xf0db9e,location.x,.025,location.z,1.8,.05,1.8,false);
+    const marker=mesh(scene,new T.OctahedronGeometry(.34),location.color,location.x,2.7,location.z,1,1,1,false);
+    const label=document.createElement('span');
+    tagLayer.append(label);
+    return {...agent,marker,label};
   });
-  pen.fillStyle = '#416e5c'; pen.fill(new Path2D('M693 148 L740 82 Q746 74 750 83 L799 149 Z'));
-  pen.fillStyle = '#f5eed8'; pen.fill(new Path2D('M726 104 L740 82 Q746 74 750 83 L766 106 L750 101 L742 109 L735 101 Z'));
-  pen.fillStyle = '#aa7652'; pen.fillRect(155,342,47,9); pen.fillRect(155,358,47,7);
-  pen.fillStyle = '#815d44'; pen.fillRect(155,338,6,32); pen.fillRect(196,338,6,32);
+  const monsters=[];
+  let nextSpawn=0;
+  function spawnMonster(origin, route=false) {
+    for (let attempt=0;attempt<30;attempt++) {
+      const angle=Math.random()*Math.PI*2;
+      const distance=route?3.9+Math.random()*2.6:5+Math.random()*12;
+      const x=origin.x+Math.cos(angle)*distance,z=origin.z+Math.sin(angle)*distance;
+      if (!isWalkable(x,z,.75) || locations.some(loc=>Math.hypot(x-loc.x,z-loc.z)<2.7) ||
+          monsters.some(other=>Math.hypot(x-other.group.position.x,z-other.group.position.z)<3) ||
+          Math.hypot(x-player.group.position.x,z-player.group.position.z)<4) continue;
+      const group=new T.Group();
+      group.position.set(x,0,z);
+      scene.add(group);
+      const color=[0x9c75b6,0xdc866f,0x6889b6][Math.floor(Math.random()*3)];
+      const blob=mesh(group,ball,color,0,.57,0,.64,.56,.57);
+      for (const side of [-1,1]) {
+        mesh(group,ball,0xfff1d9,side*.21,.64,.46,.12,.13,.095);
+        mesh(group,ball,0x323140,side*.20,.64,.54,.05,.06,.033);
+        mesh(group,cone,color,side*.33,1.13,-.03,.18,.38,.18).rotation.z=side*-.32;
+      }
+      monsters.push({group,blob,angle,phase:Math.random()*7});
+      break;
+    }
+  }
+  removeMonster=monster=>{
+    const index=monsters.indexOf(monster);
+    if(index>=0) monsters.splice(index,1);
+    scene.remove(monster.group);
+    nextSpawn=performance.now()+4000;
+  };
+  const follow=new T.Vector3(spawn.x,0,spawn.z);
+  const markerPosition=new T.Vector3();
+  const offset=new T.Vector3(0,7.2,9.5);
+  const targetOffset=new T.Vector3(0,1,-2.7);
+  function cameraFollow() {
+    camera.position.copy(follow).add(offset);
+    camera.lookAt(markerPosition.copy(follow).add(targetOffset));
+    camera.updateMatrixWorld();
+  }
+  function resize() {
+    const width=viewport.clientWidth,height=viewport.clientHeight;
+    if (!width || !height) return;
+    camera.aspect=width/height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width,height,false);
+  }
+  resize();
+  new ResizeObserver(resize).observe(viewport);
+  cameraFollow();
+  spawnMonster({x:2,z:10},true);
+  spawnMonster({x:8,z:-5},true);
+  spawnMonster({x:-5,z:-13},true);
+  viewport.dataset.status='ready';
+  let previous=performance.now();
+  let hint='';
+  function frame(now) {
+    const delta=Math.min(.045,(now-previous)/1000);
+    const time=now/1000;
+    previous=now;
+    const p=player.group.position;
+    if (!mission.open) {
+      const x=Number(movement.has('d'))-Number(movement.has('a'));
+      const z=Number(movement.has('s'))-Number(movement.has('w'));
+      const length=Math.hypot(x,z);
+      if (length) {
+        const step=5.3*delta/length;
+        if (isWalkable(p.x+x*step,p.z)) p.x+=x*step;
+        if (isWalkable(p.x,p.z+z*step)) p.z+=z*step;
+        player.group.rotation.y=Math.atan2(x,z);
+      }
+      gait(player,length?.75:0,time);
+      follow.lerp(p,1-Math.exp(-delta*10));
+      if (monsters.length<3 && now>nextSpawn) {
+        spawnMonster(p);
+        nextSpawn=now+3500;
+      }
+      for (const monster of monsters) {
+        const m=monster.group.position;
+        const distance=Math.hypot(p.x-m.x,p.z-m.z);
+        const chasing=distance<5.5 && now>safeUntil && p.z<18.5;
+        const angle=chasing?Math.atan2(p.x-m.x,p.z-m.z):monster.angle+Math.sin(time+monster.phase)*.7;
+        const velocity=chasing?2.1:.85;
+        const nx=m.x+Math.sin(angle)*delta*velocity,nz=m.z+Math.cos(angle)*delta*velocity;
+        if (isWalkable(nx,nz,.53) && locations.every(loc=>Math.hypot(nx-loc.x,nz-loc.z)>1.25) && nz<18.4) {
+          m.x=nx; m.z=nz;
+        } else if(!chasing) monster.angle+=1.5;
+        m.y=Math.abs(Math.sin(time*5+monster.phase))*.21;
+        monster.group.rotation.y=angle;
+        if (chasing && distance<1.03) { battle(monster); break; }
+      }
+    }
+    cameraFollow();
+    nearby=-1;
+    guides.forEach((agent,index)=>{
+      const loc=locations[index];
+      const phase=time*.75+index*2;
+      agent.group.position.set(loc.x+Math.sin(phase)*.63,0,loc.z);
+      const distance=Math.hypot(p.x-agent.group.position.x,p.z-agent.group.position.z);
+      agent.group.rotation.y=distance<5?Math.atan2(p.x-agent.group.position.x,p.z-agent.group.position.z):Math.cos(phase)>=0?Math.PI/2:-Math.PI/2;
+      gait(agent,Math.abs(Math.cos(phase))*.28,time);
+      if(distance<2.35) nearby=index;
+      agent.marker.position.y=2.64+Math.sin(time*2+index)*.13;
+      agent.marker.rotation.y=time*.9;
+      markerPosition.copy(agent.marker.position).add(new T.Vector3(0,.55,0)).project(camera);
+      const label=agent.label;
+      label.hidden=markerPosition.z>1||Math.abs(markerPosition.x)>1||Math.abs(markerPosition.y)>1;
+      label.style.left=((markerPosition.x+1)*50)+'%';
+      label.style.top=((1-markerPosition.y)*50)+'%';
+      label.textContent=loc.place+(index<completed?' · 已通關':index>completed?' · 待解鎖':'');
+      label.classList.toggle('current',index===completed);
+    });
+    action.hidden=nearby<0||nearby>completed||mission.open;
+    if (!action.hidden) action.textContent='E · 與'+locations[nearby].name+'交談';
+    const nextHint=nearby>completed?'先完成'+locations[completed].place+'的任務':hintForDirection(p);
+    if(nextHint!==hint){ message.textContent=nextHint; hint=nextHint; }
+    renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+  function hintForDirection(position) {
+    if(completed===locations.length) return '隨機糰怪出沒中';
+    const loc=locations[completed];
+    const dx=loc.x-position.x,dz=loc.z-position.z;
+    if(Math.hypot(dx,dz)<2.5) return '到達'+loc.place;
+    return loc.place+' · '+(Math.abs(dz)>1.8?(dz<0?'北':'南'):'')+
+      (Math.abs(dx)>1.8?(dx>0?'東':'西'):'')+'方 '+Math.round(Math.hypot(dx,dz))+' 步';
+  }
+  requestAnimationFrame(frame);
 }
-new ResizeObserver(drawIsland).observe(canvas);
-drawIsland();
+buildWorld().catch(error=>{
+  viewport.dataset.status='error';
+  message.textContent='3D 地圖載入失敗。請確認網路連線，並使用支援 WebGL 的瀏覽器重新開啟。';
+  console.error(error);
+});
+
+updateMap();
 </script>
 </html>
